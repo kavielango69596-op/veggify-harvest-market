@@ -1,0 +1,118 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces', ui-serif, Georgia, serif;
+
+  --color-forest-50: #eef7f1;
+  --color-forest-100: #d5ecdd;
+  --color-forest-200: #aed8bf;
+  --color-forest-300: #7dbd9a;
+  --color-forest-400: #4f9e76;
+  --color-forest-500: #2f805b;
+  --color-forest-600: #1f6748;
+  --color-forest-700: #17523a;
+  --color-forest-800: #0f3d2e;
+  --color-forest-900: #0b2f23;
+  --color-forest-950: #061c15;
+
+  --color-cream: #f7f5ee;
+  --color-sand: #ece6d6;
+
+  --animate-marquee: marquee 45s linear infinite;
+  --animate-progress: progress 5s linear forwards;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes marquee {
+    to { transform: translateX(-100%); }
+  }
+  @keyframes progress {
+    from { width: 0; }
+    to { width: 100%; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-14px) rotate(2deg); }
+  }
+  @keyframes shimmer {
+    to { background-position: -200% 0; }
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* Registered so the ScrollRow edge fades can animate in and out. */
+@property --fade-start { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-end { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+/* Space reserved under page content for the floating mobile tab bar (incl. the iOS home indicator). */
+@utility pb-tabbar {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+@layer base {
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body {
+    @apply bg-cream font-sans text-forest-950 antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* film-grain texture for a premium, organic paper feel */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  h1, h2, h3 { @apply font-display tracking-tight; }
+  ::selection { @apply bg-lime-300 text-forest-950; }
+  input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; }
+  :focus-visible { outline: 2px solid var(--color-lime-500); outline-offset: 3px; }
+  :focus:not(:focus-visible) { outline: none; }
+}
+
+@layer components {
+  .container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .card { @apply rounded-3xl border border-forest-900/8 bg-white/80 shadow-[0_1px_2px_rgba(6,28,21,.04),0_8px_24px_-12px_rgba(6,28,21,.12)] backdrop-blur-xl; }
+  .glass { @apply border border-white/60 bg-white/55 backdrop-blur-2xl; }
+  /* Large hero / banner block: slightly tighter corners on phones */
+  .panel { @apply relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem]; }
+  .label { @apply mb-1.5 block text-sm font-semibold text-forest-900; }
+  .input {
+    /* 16px on phones stops iOS Safari from zooming into focused fields */
+    @apply w-full rounded-2xl border border-forest-900/12 bg-white/90 px-4 py-2.5 text-base text-forest-950 outline-none transition sm:text-sm
+      placeholder:text-forest-900/35 focus:border-forest-500 focus:ring-4 focus:ring-lime-300/40
+      disabled:cursor-default disabled:border-transparent disabled:bg-forest-900/[0.04] disabled:text-forest-900/85;
+  }
+  .eyebrow { @apply inline-flex items-center gap-2 rounded-full bg-lime-200/70 px-3 py-1 text-xs font-bold tracking-widest text-forest-800 uppercase; }
+  .skeleton { @apply rounded-2xl bg-[linear-gradient(90deg,#ece6d6_0%,#f7f5ee_50%,#ece6d6_100%)] bg-[length:200%_100%] animate-shimmer; }
+  /*
+   * Card row that swipes horizontally (with snap) on phones and small tablets, and becomes a regular
+   * grid from md up — callers add the desktop columns, e.g. `rail md:grid-cols-3`.
+   * Item width on mobile is tunable per row: `[--rail-item:80%]`.
+   */
+  .rail {
+    grid-auto-columns: var(--rail-item, min(44%, 14rem));
+    @apply scrollbar-none -mx-4 grid snap-x snap-mandatory grid-flow-col overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-3
+      sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:auto-cols-auto md:grid-flow-row md:snap-none md:overflow-visible md:px-0 md:pb-0;
+  }
+  .rail > * { @apply snap-start; }
+  /* Edge fade for <ScrollRow>: whichever side still has hidden content softly fades out. */
+  .scroll-hint { transition: --fade-start 0.2s, --fade-end 0.2s; }
+  .scroll-hint[data-more-start] { --fade-start: 2.5rem; }
+  .scroll-hint[data-more-end] { --fade-end: 2.5rem; }
+  .scroll-hint:is([data-more-start], [data-more-end]) {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  }
+  /* Floating bottom bar on phones/tablets (tab bar, product buy bar); sits above the iOS home indicator. */
+  .dock {
+    @apply fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-[1.75rem] border border-white/70 bg-white/85 p-1.5
+      shadow-[0_12px_40px_-12px_rgba(6,28,21,.4)] backdrop-blur-2xl;
+  }
+}

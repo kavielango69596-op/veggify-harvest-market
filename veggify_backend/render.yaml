@@ -1,0 +1,38 @@
+# Render Blueprint — New → Blueprint → select this repo
+services:
+  - type: web
+    name: veggify-api
+    runtime: node
+    plan: free
+    region: singapore # nearest Render region to the MongoDB Atlas cluster (AWS Mumbai, ap-south-1)
+    rootDir: veggify_backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CLIENT_URL # your Vercel URL, e.g. https://veggify.vercel.app (comma-separate extras; * allowed for previews)
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: BREVO_SENDER_NAME
+        value: Veggify
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
