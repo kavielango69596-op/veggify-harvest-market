@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { useAuth } from '@/context/AuthContext';
 import { effectivePrice } from '@/lib/utils';
 import type { CartItem, Product } from '@/types';
 
@@ -22,10 +23,19 @@ const load = (): CartItem[] => {
 };
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { user, canShop } = useAuth();
   const [items, setItems] = useState<CartItem[]>(load);
   useEffect(() => {
     localStorage.setItem(CART_KEY, JSON.stringify(items));
   }, [items]);
+
+  // The basket belongs to one shopper: empty it when their session ends (shared devices)
+  // or when an account that can't shop signs in. A guest's basket carries over into a customer sign-in.
+  const signedInAs = useRef(user?._id);
+  useEffect(() => {
+    if (!canShop || (signedInAs.current && !user)) setItems([]);
+    signedInAs.current = user?._id;
+  }, [user, canShop]);
 
   const value = useMemo<CartContextValue>(() => ({
     items,

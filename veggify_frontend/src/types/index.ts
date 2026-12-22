@@ -70,6 +70,8 @@ export interface FarmerSummary {
   phone?: string;
   farm: Pick<Farm, 'farmName' | 'city' | 'state' | 'verificationStatus' | 'rating' | 'reviewCount' | 'description'>;
   productCount?: number;
+  /** Set by the farmer list when ranked by the shopper's city. */
+  isNear?: boolean;
 }
 
 export interface Category {

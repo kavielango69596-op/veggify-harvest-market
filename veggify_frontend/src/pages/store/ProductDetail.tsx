@@ -19,7 +19,8 @@ import { QueryState } from '@/components/ui/Feedback';
 import { ScrollRow } from '@/components/ui/ScrollRow';
 import type { Product } from '@/types';
 
-function Gallery({ product, canBuy }: { product: Product; canBuy: boolean }) {
+function Gallery({ product }: { product: Product }) {
+  const { canShop } = useAuth();
   const [active, setActive] = useState(0);
   const { isWished, toggle } = useWishlist();
   const wished = isWished(product._id);
@@ -31,7 +32,7 @@ function Gallery({ product, canBuy }: { product: Product; canBuy: boolean }) {
             initial={{ opacity: 0, scale: 1.05 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} />
         </AnimatePresence>
         {product.discountPercent > 0 && <span className="absolute top-4 left-4 rounded-full bg-amber-400 px-3.5 py-1.5 text-sm font-bold sm:top-5 sm:left-5 sm:px-4">Save {product.discountPercent}%</span>}
-        {canBuy && (
+        {canShop && (
           <button onClick={() => toggle(product._id)} aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'}
             className="absolute top-4 right-4 grid h-11 w-11 place-items-center rounded-full bg-white/85 shadow-lg backdrop-blur transition hover:scale-105 sm:top-5 sm:right-5 sm:h-12 sm:w-12">
             <Heart className={cn('h-5 w-5', wished && 'fill-red-500 text-red-500')} />
@@ -51,7 +52,8 @@ function Gallery({ product, canBuy }: { product: Product; canBuy: boolean }) {
   );
 }
 
-function ProductInfo({ product, canBuy }: { product: Product; canBuy: boolean }) {
+function ProductInfo({ product }: { product: Product }) {
+  const { canShop } = useAuth();
   const { add, items } = useCart();
   const navigate = useNavigate();
   const inCart = items.find((i) => i.productId === product._id)?.quantity ?? 0;
@@ -90,7 +92,7 @@ function ProductInfo({ product, canBuy }: { product: Product; canBuy: boolean })
         ))}
       </ScrollRow>
 
-      {canBuy && (
+      {canShop && (
         // Phones/tablets: always-visible buy bar docked where the tab bar normally sits; inline from lg up.
         <div className="dock flex items-center gap-2 sm:gap-3 lg:static lg:mx-0 lg:mt-6 lg:max-w-none lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
           <QuantityStepper value={qty} max={maxQty} onChange={setQty} />
@@ -100,7 +102,7 @@ function ProductInfo({ product, canBuy }: { product: Product; canBuy: boolean })
           <Button size="lg" variant="lime" className="flex-1 px-4 lg:flex-none lg:px-7" disabled={!inStock} onClick={() => { add(product, qty); navigate('/cart'); }}>Buy now</Button>
         </div>
       )}
-      {inCart > 0 && <p className="mt-3 text-sm text-forest-600">{inCart} {product.unit} already in your basket.</p>}
+      {canShop && inCart > 0 && <p className="mt-3 text-sm text-forest-600">{inCart} {product.unit} already in your basket.</p>}
 
       <Link to={`/farmers/${product.farmer._id}`} className="card group mt-6 flex items-center gap-4 p-4 transition hover:bg-white sm:mt-8">
         <Avatar src={product.farmer.avatar} name={product.farmer.name} className="h-14 w-14 rounded-2xl" />
@@ -145,8 +147,6 @@ function Reviews({ product }: { product: Product }) {
 
 export default function ProductDetail() {
   const { id = '' } = useParams();
-  const { user } = useAuth();
-  const canBuy = !user || user.role === 'customer';
   const product = useQuery({ queryKey: ['product', id], queryFn: () => catalogService.product(id) });
   const farmerId = product.data?.farmer._id;
   const more = useQuery({ queryKey: ['products', { farmer: farmerId, limit: 5 }], queryFn: () => catalogService.products({ farmer: farmerId, limit: 5 }), enabled: !!farmerId });
@@ -158,8 +158,8 @@ export default function ProductDetail() {
         {(p) => (
           <>
             <div className="grid grid-cols-1 gap-6 sm:gap-10 lg:grid-cols-2">
-              <Gallery product={p} canBuy={canBuy} />
-              <ProductInfo product={p} canBuy={canBuy} />
+              <Gallery product={p} />
+              <ProductInfo product={p} />
             </div>
             <Reviews product={p} />
             {related.length > 0 && (

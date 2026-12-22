@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck, MapPin, Phone, Ruler } from 'lucide-react';
+import { useCanAccess } from '@/context/AuthContext';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useApiMutation } from '@/hooks/useApiMutation';
 import { adminService } from '@/services/admin';
@@ -17,6 +18,7 @@ const TABS = [{ value: 'pending', label: 'Pending' }, { value: 'approved', label
 
 export default function AdminFarmers() {
   const confirm = useConfirm();
+  const canViewProducts = useCanAccess('products');
   const [status, setStatus] = useState('pending');
   const [page, setPage] = useState(1);
   const query = useQuery({ queryKey: ['admin-users', 'farmer', status, page], queryFn: () => adminService.users({ role: 'farmer', status, page }) });
@@ -58,7 +60,7 @@ export default function AdminFarmers() {
                   )}
                   <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
                     <span className="mr-auto text-xs text-forest-900/45">Joined {formatDate(f.createdAt)}</span>
-                    <Link to={`/admin/products?farmer=${f._id}`} className="text-sm font-bold text-forest-600 hover:underline">Listings</Link>
+                    {canViewProducts && <Link to={`/admin/products?farmer=${f._id}`} className="text-sm font-bold text-forest-600 hover:underline">Listings</Link>}
                     {f.farm?.verificationStatus === 'pending' && (
                       <>
                         <Button size="sm" variant="outline" onClick={() => reject(f)}>Reject</Button>

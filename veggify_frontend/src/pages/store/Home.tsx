@@ -2,8 +2,8 @@ import { useState, type Dispatch, type ReactNode, type SetStateAction } from 're
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, ArrowUpRight, BadgeCheck, CalendarDays, Leaf, MapPin, Percent, Sprout, Star, Tractor, Wallet } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
+import { ArrowRight, ArrowUpRight, BadgeCheck, CalendarDays, LayoutDashboard, Leaf, MapPin, Package, Percent, ShieldCheck, Sprout, Star, Tractor, Wallet, type LucideIcon } from 'lucide-react';
+import { ROLE_PATHS, useAuth, type Audience } from '@/context/AuthContext';
 import { catalogService, type ProductQuery } from '@/services/catalog';
 import { Reveal } from '@/components/common/Reveal';
 import { ProductGrid, ProductGridSkeleton } from '@/components/product/ProductCard';
@@ -27,6 +27,14 @@ const TRUST = [
   { Icon: CalendarDays, label: 'Harvest-dated' },
   { Icon: Wallet, label: 'Cash or online' },
 ];
+
+/** The hero's second action — the next useful step for whoever is browsing (only guests are invited to sell). */
+const HERO_ACTION: Record<Audience, { to: string; label: string; Icon: LucideIcon }> = {
+  guest: { to: '/register?role=farmer', label: 'Sell on Veggify', Icon: Tractor },
+  customer: { to: ROLE_PATHS.customer.orders, label: 'Track my orders', Icon: Package },
+  farmer: { to: ROLE_PATHS.farmer.home, label: 'Farmer dashboard', Icon: LayoutDashboard },
+  admin: { to: ROLE_PATHS.admin.home, label: 'Admin panel', Icon: ShieldCheck },
+};
 
 const TABS: { key: string; label: string; query: ProductQuery }[] = [
   { key: 'featured', label: 'Featured', query: { sort: 'rating' } },
@@ -128,6 +136,8 @@ function HeroSlides({ slides, index, setIndex, isPending, glow }: { slides: Prod
 }
 
 function Hero() {
+  const { audience } = useAuth();
+  const action = HERO_ACTION[audience];
   const { data, isPending } = useProducts({ sort: 'rating' }, 4);
   const slides = data?.items ?? [];
   const [index, setIndex] = useState(0);
@@ -162,10 +172,10 @@ function Hero() {
           {/* full-width stacked buttons on phones, inline from sm */}
           <motion.div {...rise(0.24)} className="grid gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-4 lg:mt-8">
             <ButtonLink to="/products" size="lg">Explore the harvest <ArrowRight className="h-4 w-4" /></ButtonLink>
-            <Link to="/register?role=farmer"
+            <Link to={action.to}
               className="group inline-flex h-13 items-center justify-center gap-3 rounded-full border border-forest-900/15 bg-white/60 text-sm font-bold text-forest-900 transition hover:bg-white sm:h-auto sm:border-0 sm:bg-transparent sm:hover:bg-transparent">
-              <span className="grid h-9 w-9 place-items-center rounded-full transition group-hover:bg-forest-900 group-hover:text-white sm:h-11 sm:w-11 sm:border sm:border-forest-900/15 sm:bg-white/60"><Tractor className="h-4 w-4" /></span>
-              Sell on Veggify
+              <span className="grid h-9 w-9 place-items-center rounded-full transition group-hover:bg-forest-900 group-hover:text-white sm:h-11 sm:w-11 sm:border sm:border-forest-900/15 sm:bg-white/60"><action.Icon className="h-4 w-4" /></span>
+              {action.label}
             </Link>
           </motion.div>
           <motion.ul {...rise(0.32)} className="mt-6 grid grid-cols-3 gap-2 border-t border-forest-900/10 pt-5 sm:mt-10 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-3 sm:pt-6">
@@ -293,11 +303,11 @@ function Seasonal() {
 function NearbyFarmers() {
   const { user } = useAuth();
   const city = user?.addresses.find((a) => a.isDefault)?.city ?? user?.addresses[0]?.city;
-  const { data = [] } = useQuery({ queryKey: ['farmers', city], queryFn: () => catalogService.farmers({ city, limit: 6 }) });
+  const { data = [] } = useQuery({ queryKey: ['farmers', city], queryFn: () => catalogService.farmers({ near: city, limit: 6 }) });
   if (!data.length) return null;
   return (
     <Section>
-      <Reveal><SectionHeading eyebrow={city ? `Near ${city}` : 'Our growers'} title="Meet the farmers" /></Reveal>
+      <Reveal><SectionHeading eyebrow="Our growers" title="Meet the farmers" /></Reveal>
       <ScrollRow className="rail gap-3 [--rail-item:82%] sm:gap-4 sm:[--rail-item:20rem] md:grid-cols-2 lg:grid-cols-3">
         {data.map((f, i) => (
           <Reveal key={f._id} delay={i * 0.05}>
@@ -305,7 +315,10 @@ function NearbyFarmers() {
               <Avatar src={f.avatar} name={f.name} className="h-14 w-14 rounded-2xl text-lg sm:h-16 sm:w-16 sm:rounded-3xl" />
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 font-display text-lg font-semibold"><span className="truncate">{f.farm.farmName}</span><BadgeCheck className="h-4 w-4 shrink-0 text-forest-600" /></p>
-                <p className="flex items-center gap-1 truncate text-sm text-forest-900/55"><MapPin className="h-3.5 w-3.5 shrink-0" />{f.farm.city}, {f.farm.state}</p>
+                <p className="flex items-center gap-1 text-sm text-forest-900/55">
+                  <MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{f.farm.city}, {f.farm.state}</span>
+                  {f.isNear && <span className="shrink-0 rounded-full bg-lime-200 px-2 py-0.5 text-[10px] font-bold tracking-wide text-forest-800 uppercase">Near you</span>}
+                </p>
                 <Stars value={f.farm.rating} count={f.farm.reviewCount} />
               </div>
               <ArrowUpRight className="h-5 w-5 shrink-0 text-forest-900/30 transition group-hover:rotate-45 group-hover:text-forest-900" />
@@ -317,7 +330,9 @@ function NearbyFarmers() {
   );
 }
 
+/** Farmer sign-up pitch — only for guests; signed-in accounts already have their role. */
 function FarmerCta() {
+  if (useAuth().user) return null;
   return (
     <Section>
       <Reveal>

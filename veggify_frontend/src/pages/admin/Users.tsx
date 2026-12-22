@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Users as UsersIcon } from 'lucide-react';
+import { useCanAccess } from '@/context/AuthContext';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useApiMutation } from '@/hooks/useApiMutation';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -20,6 +21,7 @@ const ROLES = [{ value: '', label: 'All users' }, { value: 'farmer', label: 'Far
 
 function UserDetail({ id, onClose }: { id: string | null; onClose: () => void }) {
   const confirm = useConfirm();
+  const canViewProducts = useCanAccess('products');
   const query = useQuery({ queryKey: ['admin-user', id], queryFn: () => adminService.user(id!), enabled: !!id });
   const toggle = useApiMutation((u: User) => adminService.setUserActive(u._id, !u.isActive), { success: 'Account updated', invalidate: [['admin-users'], ['admin-user', id]] });
 
@@ -47,7 +49,7 @@ function UserDetail({ id, onClose }: { id: string | null; onClose: () => void })
               <div className="rounded-2xl bg-white p-4 text-sm">
                 <div className="mb-2 flex items-center justify-between"><p className="font-semibold">{u.farm.farmName}</p><StatusBadge meta={VERIFICATION_STATUS[u.farm.verificationStatus]} /></div>
                 <p className="text-forest-900/65">{u.farm.address}, {u.farm.city}, {u.farm.state} – {u.farm.pincode}</p>
-                <Link to={`/admin/products?farmer=${u._id}`} className="mt-2 inline-block font-bold text-forest-600 hover:underline">View product listings →</Link>
+                {canViewProducts && <Link to={`/admin/products?farmer=${u._id}`} className="mt-2 inline-block font-bold text-forest-600 hover:underline">View product listings →</Link>}
               </div>
             )}
             {u.role !== 'admin' && <Button className="max-sm:w-full" variant={u.isActive ? 'danger' : 'primary'} loading={toggle.isPending} onClick={() => onToggle(u)}>{u.isActive ? 'Deactivate account' : 'Activate account'}</Button>}

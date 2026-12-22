@@ -3,10 +3,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { TOKEN_KEY, UNAUTHORIZED_EVENT, errorStatus } from '@/lib/api';
 import { getGoogleIdToken } from '@/lib/firebase';
 import { authService, type GoogleMode, type PublicRole, type RegisterPayload } from '@/services/auth';
-import type { AdminPermission, User } from '@/types';
+import type { AdminPermission, Role, User } from '@/types';
+
+/** Who is browsing: a signed-out guest or a signed-in role. Role-aware UI keys its content on this. */
+export type Audience = Role | 'guest';
 
 type AuthContextValue = {
   user: User | null;
+  audience: Audience;
+  /** Guests and customers can shop (basket, wishlist, checkout); farmers and admins only browse. */
+  canShop: boolean;
   initializing: boolean;
   login: (email: string, password: string, role: PublicRole) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
@@ -57,6 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => ({
     user,
+    audience: user?.role ?? 'guest',
+    canShop: !user || user.role === 'customer',
     initializing,
     login: (email, password, role) => authService.login(email, password, role).then(startSession),
     register: (payload) => authService.register(payload).then(startSession),
@@ -81,4 +89,14 @@ export type Access = AdminPermission | 'superAdmin' | undefined;
 export const canAccess = (user: User | null | undefined, access: Access) =>
   !access || (user?.role === 'admin' && (user.isSuperAdmin || (access !== 'superAdmin' && Boolean(user.permissions?.includes(access)))));
 
-export const homeFor = (role?: string) => (role === 'farmer' ? '/farmer' : role === 'admin' ? '/admin' : '/');
+/** `canAccess` for the signed-in user — e.g. to show a link into another admin section only when it will open. */
+export const useCanAccess = (access: Access) => canAccess(useAuth().user, access);
+
+/** Each role's own pages — the single source for role links, so nobody is sent to a page their role can't open. */
+export const ROLE_PATHS: Record<Role, { home: string; orders: string; notifications: string; profile: string }> = {
+  customer: { home: '/', orders: '/account/orders', notifications: '/account/notifications', profile: '/account/profile' },
+  farmer: { home: '/farmer', orders: '/farmer/orders', notifications: '/farmer/notifications', profile: '/farmer/profile' },
+  admin: { home: '/admin', orders: '/admin/orders', notifications: '/admin/notifications', profile: '/admin/profile' },
+};
+
+export const homeFor = (role?: Role) => (role ? ROLE_PATHS[role].home : '/');

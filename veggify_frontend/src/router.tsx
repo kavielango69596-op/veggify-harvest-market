@@ -64,7 +64,11 @@ export const router = createBrowserRouter([
           { path: 'products', element: page(() => import('@/pages/store/Shop')) },
           { path: 'products/:id', element: page(() => import('@/pages/store/ProductDetail')) },
           { path: 'farmers/:id', element: page(() => import('@/pages/store/FarmerProfile')) },
-          { path: 'cart', element: page(() => import('@/pages/store/Cart')) },
+          {
+            // Farmers and admins don't shop, so the basket is for guests and customers only
+            element: <ProtectedRoute roles={['customer']} allowGuest />,
+            children: [{ path: 'cart', element: page(() => import('@/pages/store/Cart')) }],
+          },
           {
             element: <ProtectedRoute roles={['customer']} />,
             children: [

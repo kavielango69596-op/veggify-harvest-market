@@ -94,11 +94,18 @@ const withProductCounts = async (farmers) => {
   return farmers.map((f) => ({ ...f, productCount: counts.find((c) => c._id.equals(f._id))?.n ?? 0 }));
 };
 
+const FARMER_PROJECTION = Object.fromEntries(FARMER_FIELDS.split(' ').map((field) => [field, 1]));
+
+/** Top-rated verified farmers. `near` (a city) ranks local growers first and flags them — it never hides the rest. */
 export async function listFarmers(req, res) {
-  const filter = { ...approvedFarmerFilter };
-  if (req.query.city) filter['farm.city'] = containsRegex(req.query.city);
-  const farmers = await User.find(filter).select(FARMER_FIELDS).sort({ 'farm.rating': -1, 'farm.reviewCount': -1 })
-    .limit(Math.min(24, Number(req.query.limit) || 6)).lean();
+  const near = req.query.near ? containsRegex(req.query.near) : null;
+  const farmers = await User.aggregate([
+    { $match: approvedFarmerFilter },
+    { $addFields: { isNear: near ? { $regexMatch: { input: { $ifNull: ['$farm.city', ''] }, regex: near } } : false } },
+    { $sort: { isNear: -1, 'farm.rating': -1, 'farm.reviewCount': -1, _id: 1 } },
+    { $limit: Math.min(24, Number(req.query.limit) || 6) },
+    { $project: { ...FARMER_PROJECTION, isNear: 1 } },
+  ]);
   res.json(await withProductCounts(farmers));
 }
 

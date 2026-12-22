@@ -1,19 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Bell } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
+import { ROLE_PATHS, useAuth } from '@/context/AuthContext';
 import { accountService } from '@/services/account';
-
-const notificationsPath = (role?: string) =>
-  role === 'farmer' ? '/farmer/notifications' : role === 'admin' ? '/admin/notifications' : '/account/notifications';
 
 /** Bell with unread badge; polls so order/payment/delivery updates surface without a reload. */
 export function NotificationBell({ className = '' }: { className?: string }) {
   const { user } = useAuth();
   const { data } = useQuery({ queryKey: ['notifications'], queryFn: accountService.notifications, enabled: !!user, refetchInterval: 60_000 });
+  if (!user) return null;
   const unread = data?.filter((n) => !n.read).length ?? 0;
   return (
-    <Link to={notificationsPath(user?.role)} aria-label={`Notifications (${unread} unread)`}
+    <Link to={ROLE_PATHS[user.role].notifications} aria-label={`Notifications (${unread} unread)`}
       className={`relative grid h-10 w-10 place-items-center rounded-full transition hover:bg-forest-900/5 ${className}`}>
       <Bell className="h-5 w-5" />
       {unread > 0 && (

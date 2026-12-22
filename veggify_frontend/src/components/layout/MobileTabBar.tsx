@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { House, LayoutDashboard, LogIn, Percent, ShoppingBasket, Store, UserRound, type LucideIcon } from 'lucide-react';
-import { homeFor, useAuth } from '@/context/AuthContext';
+import { ROLE_PATHS, useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { cn } from '@/lib/utils';
 
@@ -12,20 +12,19 @@ const hasBuyBar = (pathname: string) => /^\/products\/[^/]+$/.test(pathname);
 
 /** App-style floating tab bar for the storefront on phones and tablets (hidden from lg up, where the top nav takes over). */
 export function MobileTabBar() {
-  const { user } = useAuth();
+  const { user, canShop } = useAuth();
   const { count } = useCart();
   const { pathname, search } = useLocation();
-  const canBuy = !user || user.role === 'customer';
-  if (canBuy && hasBuyBar(pathname)) return null;
+  if (canShop && hasBuyBar(pathname)) return null;
 
   const tabs: Tab[] = [
     { to: '/', label: 'Home', icon: House, end: true },
     { to: '/products', label: 'Shop', icon: Store },
     { to: '/products?offers=true', label: 'Offers', icon: Percent },
-    ...(canBuy ? [{ to: '/cart', label: 'Basket', icon: ShoppingBasket, badge: count }] : []),
+    ...(canShop ? [{ to: '/cart', label: 'Basket', icon: ShoppingBasket, badge: count }] : []),
     !user ? { to: '/login', label: 'Sign in', icon: LogIn }
       : user.role === 'customer' ? { to: '/account', label: 'Account', icon: UserRound }
-      : { to: homeFor(user.role), label: 'Dashboard', icon: LayoutDashboard },
+      : { to: ROLE_PATHS[user.role].home, label: 'Dashboard', icon: LayoutDashboard },
   ];
   // The most specific matching tab wins, so "/products?offers=true" beats "/products".
   const here = pathname + search;

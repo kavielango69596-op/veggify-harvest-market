@@ -11,12 +11,11 @@ import { ScrollRow } from '@/components/ui/ScrollRow';
 import type { Product } from '@/types';
 
 export function ProductCard({ product }: { product: Product }) {
-  const { user } = useAuth();
+  const { canShop } = useAuth();
   const { add } = useCart();
   const { isWished, toggle } = useWishlist();
   const price = effectivePrice(product);
   const inStock = product.isAvailable && product.stock > 0;
-  const canBuy = !user || user.role === 'customer';
   const wished = isWished(product._id);
 
   return (
@@ -30,10 +29,12 @@ export function ProductCard({ product }: { product: Product }) {
         </div>
         {!inStock && <div className="absolute inset-0 grid place-items-center bg-white/60 backdrop-blur-[2px]"><span className="rounded-full bg-forest-950 px-3 py-1 text-xs font-bold text-white">Out of stock</span></div>}
       </Link>
-      <button onClick={() => toggle(product._id)} aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'}
-        className="absolute top-3.5 right-3.5 grid h-8 w-8 place-items-center rounded-full bg-white/85 backdrop-blur transition hover:scale-110 sm:top-4.5 sm:right-4.5 sm:h-9 sm:w-9">
-        <Heart className={cn('h-4 w-4', wished ? 'fill-red-500 text-red-500' : 'text-forest-900')} />
-      </button>
+      {canShop && (
+        <button onClick={() => toggle(product._id)} aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'}
+          className="absolute top-3.5 right-3.5 grid h-8 w-8 place-items-center rounded-full bg-white/85 backdrop-blur transition hover:scale-110 sm:top-4.5 sm:right-4.5 sm:h-9 sm:w-9">
+          <Heart className={cn('h-4 w-4', wished ? 'fill-red-500 text-red-500' : 'text-forest-900')} />
+        </button>
+      )}
 
       <div className="flex flex-1 flex-col px-1.5 pt-2.5 pb-1 sm:px-2 sm:pt-3 sm:pb-1.5">
         <p className="flex items-center gap-1 truncate text-[10px] font-semibold tracking-wide text-forest-600 uppercase sm:text-[11px]">
@@ -46,7 +47,7 @@ export function ProductCard({ product }: { product: Product }) {
             <p className="truncate text-base leading-none font-bold sm:text-lg">{formatCurrency(price)}<span className="text-xs font-medium text-forest-900/50"> /{product.unit}</span></p>
             {product.discountPercent > 0 && <p className="mt-1 text-xs text-forest-900/40 line-through">{formatCurrency(product.price)}</p>}
           </div>
-          {canBuy && (
+          {canShop && (
             <button disabled={!inStock} onClick={() => add(product)} aria-label={`Add ${product.name} to basket`}
               className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-forest-800 text-white transition hover:rotate-90 hover:bg-lime-300 hover:text-forest-950 active:scale-90 disabled:opacity-30 sm:h-11 sm:w-11 sm:rounded-2xl">
               <Plus className="h-5 w-5" />

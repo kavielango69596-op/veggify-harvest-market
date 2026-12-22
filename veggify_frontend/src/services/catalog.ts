@@ -11,7 +11,8 @@ export const catalogService = {
   product: (id: string) => get<Product>(`/products/${id}`),
   productReviews: (id: string) => get<Review[]>(`/products/${id}/reviews`),
   categories: () => get<Category[]>('/categories'),
-  farmers: (q: { city?: string; limit?: number } = {}) => get<FarmerSummary[]>('/farmers', q),
+  /** `near` is the shopper's city: local farmers come first (flagged `isNear`), the rest still follow. */
+  farmers: (q: { near?: string; limit?: number } = {}) => get<FarmerSummary[]>('/farmers', q),
   farmer: (id: string) => get<FarmerSummary>(`/farmers/${id}`),
   farmerReviews: (id: string) => get<Review[]>(`/farmers/${id}/reviews`),
 };

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Heart, LayoutDashboard, LogOut, Package, User as UserIcon, type LucideIcon } from 'lucide-react';
-import { homeFor, useAuth } from '@/context/AuthContext';
+import { ROLE_PATHS, useAuth } from '@/context/AuthContext';
 import type { User } from '@/types';
 import { Avatar } from '@/components/ui/Display';
 import { Popover } from '@/components/ui/Popover';
@@ -11,13 +11,13 @@ type MenuLink = { to: string; label: string; icon: LucideIcon };
 const linksFor = (user: User): MenuLink[] =>
   user.role === 'customer'
     ? [
-        { to: '/account/orders', label: 'My orders', icon: Package },
+        { to: ROLE_PATHS.customer.orders, label: 'My orders', icon: Package },
         { to: '/account/wishlist', label: 'Wishlist', icon: Heart },
-        { to: '/account/profile', label: 'Profile', icon: UserIcon },
+        { to: ROLE_PATHS.customer.profile, label: 'Profile', icon: UserIcon },
       ]
     : [
-        { to: homeFor(user.role), label: 'Dashboard', icon: LayoutDashboard },
-        { to: `/${user.role}/profile`, label: 'Profile', icon: UserIcon },
+        { to: ROLE_PATHS[user.role].home, label: 'Dashboard', icon: LayoutDashboard },
+        { to: ROLE_PATHS[user.role].profile, label: 'Profile', icon: UserIcon },
       ];
 
 const itemClass = 'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors';

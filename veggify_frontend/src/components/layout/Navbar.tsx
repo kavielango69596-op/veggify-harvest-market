@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Heart, Search, ShoppingBasket, X } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
+import { ArrowRight, Heart, LayoutDashboard, Search, ShoppingBasket, X } from 'lucide-react';
+import { ROLE_PATHS, useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useDebounce } from '@/hooks/useDebounce';
 import { catalogService } from '@/services/catalog';
@@ -94,9 +94,8 @@ function SearchBox({ className }: { className?: string }) {
 }
 
 export function Navbar() {
-  const { user } = useAuth();
+  const { user, canShop } = useAuth();
   const { count } = useCart();
-  const isCustomer = user?.role === 'customer';
 
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5">
@@ -116,11 +115,11 @@ export function Navbar() {
         <SearchBox className="order-last w-full md:order-none md:mx-auto md:max-w-sm" />
 
         <div className="ml-auto flex items-center gap-1 md:ml-0">
-          {isCustomer && (
+          {user && canShop && (
             <Link to="/account/wishlist" className="grid h-10 w-10 place-items-center rounded-full hover:bg-forest-900/5" aria-label="Wishlist"><Heart className="h-5 w-5" /></Link>
           )}
-          {user && <NotificationBell />}
-          {(!user || isCustomer) && (
+          <NotificationBell />
+          {canShop && (
             <Link to="/cart" className="relative hidden h-10 w-10 place-items-center rounded-full bg-lime-300 text-forest-950 transition hover:bg-lime-200 lg:grid" aria-label={`Basket (${count} items)`}>
               <ShoppingBasket className="h-5 w-5" />
               <AnimatePresence>
@@ -132,6 +131,10 @@ export function Navbar() {
                 )}
               </AnimatePresence>
             </Link>
+          )}
+          {/* Farmers and admins only browse the store: keep their workspace one click away */}
+          {user && !canShop && (
+            <ButtonLink to={ROLE_PATHS[user.role].home} size="sm" variant="outline" className="ml-1 hidden lg:inline-flex"><LayoutDashboard className="h-4 w-4" />Dashboard</ButtonLink>
           )}
           {user ? (
             <div className="ml-1"><AccountMenu /></div>
